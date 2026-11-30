@@ -1,0 +1,17 @@
+# Environment and secrets
+.env
+.env.local
+.env.*
+
+# Dependencies
+node_modules/
+
+# Logs and system files
+*.log
+.DS_Store
+Thumbs.db
+
+# Temporary test profiles and local tools
+tmp_edge_*
+BrowserProfile/
+.tools/
