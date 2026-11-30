@@ -241,7 +241,7 @@ Future<void> showConnectionSettingsDialog(
                 enabled: !demoMode,
                 decoration: const InputDecoration(
                   labelText: 'PHP API URL (api.php)',
-                  hintText: 'http://localhost/challengers/api.php',
+                  hintText: 'https://challengers-arena.rf.gd/api.php',
                 ),
               ),
               const SizedBox(height: 8),

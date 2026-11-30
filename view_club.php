@@ -1,13 +1,14 @@
 <?php
-$host = "localhost";
-$user = "root";
-$password = "";
-$dbname = "challengers_db";
+$host = 'sql104.infinityfree.com';
+$user = 'if0_43575069';
+$password = 'wfIG5XWb5qkI';
+$dbname = 'if0_43575069_XXX';
 
 $conn = new mysqli($host, $user, $password, $dbname);
 if ($conn->connect_error) {
     die("Connection failed: " . $conn->connect_error);
 }
+$conn->set_charset('utf8mb4');
 
 $club_id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 

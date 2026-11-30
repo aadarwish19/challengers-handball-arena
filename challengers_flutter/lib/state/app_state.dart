@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/challengers_repository.dart';
 
 class AppState extends ChangeNotifier {
-  static const String defaultApiUrl = 'http://localhost/challengers/api.php';
+  static const String defaultApiUrl = 'https://challengers-arena.rf.gd/api.php';
 
   String _username = 'Ahmad Darwish';
   bool _isLoggedIn = false;

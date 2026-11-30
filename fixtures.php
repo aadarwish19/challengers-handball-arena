@@ -1,9 +1,10 @@
 <?php
-$host = 'localhost';
-$user = 'root';
-$password = '';
-$dbname = 'challengers_db';
+$host = 'sql104.infinityfree.com';
+$user = 'if0_43575069';
+$password = 'wfIG5XWb5qkI';
+$dbname = 'if0_43575069_XXX';
 $conn = new mysqli($host, $user, $password, $dbname);
+$conn->set_charset('utf8mb4');
 
 $today = date('Y-m-d');
 $fixtures = $conn->query("SELECT m.*, t.name as tournament_name FROM matches m JOIN tournaments t ON m.tournament_id = t.id WHERE DATE(m.match_date) = '$today' ORDER BY m.match_date ASC");

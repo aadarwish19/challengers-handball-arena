@@ -1,5 +1,5 @@
 // Challenger's Handball Arena - Production Service Worker
-const CACHE_NAME = 'challengers-pwa-v1';
+const CACHE_NAME = 'challengers-pwa-v2';
 
 const PRECACHE_ASSETS = [
   './',
@@ -47,7 +47,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // Bypass non-GET requests and dynamic API calls
-  if (req.method !== 'GET' || url.pathname.endsWith('.php') || url.searchParams.has('action')) {
+  if (
+    req.method !== 'GET' ||
+    url.hostname.includes('rf.gd') ||
+    url.hostname.includes('infinityfree') ||
+    url.pathname.endsWith('.php') ||
+    url.pathname.includes('api.php') ||
+    url.searchParams.has('action')
+  ) {
     return;
   }
 

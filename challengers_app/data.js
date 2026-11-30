@@ -323,7 +323,11 @@
       const saved = this.loadSettings();
       const isEmbeddedFallback = window.location.hostname === '127.0.0.1' && !window.location.pathname.includes('/challengers/');
       this.mode = saved.mode || (isEmbeddedFallback ? 'demo' : 'api'); // 'api' | 'demo'
-      this.apiBaseUrl = saved.apiBaseUrl || (isEmbeddedFallback ? 'http://localhost/challengers/api.php' : '../api.php');
+      let initialApi = saved.apiBaseUrl;
+      if (!initialApi || initialApi === '../api.php' || initialApi.includes('localhost')) {
+        initialApi = 'https://challengers-arena.rf.gd/api.php';
+      }
+      this.apiBaseUrl = initialApi;
       this.username = saved.username || 'Ahmad Darwish';
       this.role = saved.role || 'admin'; // 'admin' | 'viewer'
       this.subscriptionTier = saved.subscriptionTier || 'vip'; // 'free' | 'vip' (default admin is vip)

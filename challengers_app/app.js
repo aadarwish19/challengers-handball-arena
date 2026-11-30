@@ -426,7 +426,7 @@
         </label>
         <div class="field">
           <label class="label">PHP API URL</label>
-          <input class="input" id="connApiUrl" value="${esc(client.apiBaseUrl)}" placeholder="../api.php">
+          <input class="input" id="connApiUrl" value="${esc(client.apiBaseUrl)}" placeholder="https://challengers-arena.rf.gd/api.php">
         </div>
         <div class="row-gap" style="justify-content:flex-end;">
           <button type="button" class="btn btn-secondary" onclick="document.getElementById('closeModalBtn').click()">Cancel</button>
@@ -439,7 +439,7 @@
       e.preventDefault();
       const useLive = document.getElementById('connLiveToggle').checked;
       client.mode = useLive ? 'api' : 'demo';
-      client.apiBaseUrl = document.getElementById('connApiUrl').value.trim() || '../api.php';
+      client.apiBaseUrl = document.getElementById('connApiUrl').value.trim() || 'https://challengers-arena.rf.gd/api.php';
       client.saveSettings();
       closeModal();
       toast(`Switched to ${useLive ? 'Live MySQL API' : 'Offline Demo Mode'}`);
@@ -706,7 +706,7 @@
                   <span style="font-size:12px;font-weight:700;color:var(--gold-bright);">Connect to Live MySQL (api.php)</span>
                   <input type="checkbox" id="authUseApi" ${client.mode === 'api' ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--gold);">
                 </label>
-                <input class="input" id="authApiUrl" value="${esc(client.apiBaseUrl)}" placeholder="../api.php" style="font-size:11.5px;padding:6px 10px;">
+                <input class="input" id="authApiUrl" value="${esc(client.apiBaseUrl)}" placeholder="https://challengers-arena.rf.gd/api.php" style="font-size:11.5px;padding:6px 10px;">
               </div>
 
               <button type="submit" class="btn btn-gold" style="width:100%;padding:14px;">
@@ -727,7 +727,7 @@
       document.getElementById('authForm').onsubmit = async (e) => {
         e.preventDefault();
         client.mode = document.getElementById('authUseApi').checked ? 'api' : 'demo';
-        client.apiBaseUrl = document.getElementById('authApiUrl').value.trim() || '../api.php';
+        client.apiBaseUrl = document.getElementById('authApiUrl').value.trim() || 'https://challengers-arena.rf.gd/api.php';
 
         const username = document.getElementById('authUser').value.trim();
         const password = document.getElementById('authPass').value;

@@ -330,7 +330,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   decoration: const InputDecoration(
                                     labelText: 'API Endpoint',
                                     hintText:
-                                        'http://localhost/challengers/api.php',
+                                        'https://challengers-arena.rf.gd/api.php',
                                     isDense: true,
                                   ),
                                 ),

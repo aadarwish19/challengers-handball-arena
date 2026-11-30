@@ -1,18 +1,29 @@
 <?php
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
+$allowedOrigins = [
+    'https://challengers-handball-arena.vercel.app',
+    'https://challengers-arena.rf.gd'
+];
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+if (in_array($origin, $allowedOrigins, true)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+} elseif (!empty($origin)) {
+    header('Access-Control-Allow-Origin: ' . $origin);
+} else {
+    header('Access-Control-Allow-Origin: *');
+}
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With');
+header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
 
-$host = 'localhost';
-$user = 'root';
-$password = '';
-$dbname = 'challengers_db';
+$host = 'sql104.infinityfree.com';
+$user = 'if0_43575069';
+$password = 'wfIG5XWb5qkI';
+$dbname = 'if0_43575069_XXX';
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = @new mysqli($host, $user, $password, $dbname);
