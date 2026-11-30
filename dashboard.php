@@ -5,7 +5,7 @@ $logged_in_user = isset($_SESSION['username']) ? $_SESSION['username'] : 'Ahmad 
 $host = 'sql104.infinityfree.com';
 $user = 'if0_43575069';
 $password = 'wfIG5XWb5qkI';
-$dbname = 'if0_43575069_XXX';
+$dbname = 'if0_43575069_challengers_db';
 $conn = new mysqli($host, $user, $password, $dbname);
 $conn->set_charset('utf8mb4');
 

@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 $host = 'sql104.infinityfree.com';
 $user = 'if0_43575069';
 $password = 'wfIG5XWb5qkI';
-$dbname = 'if0_43575069_XXX';
+$dbname = 'if0_43575069_challengers_db';
 
 mysqli_report(MYSQLI_REPORT_OFF);
 $conn = @new mysqli($host, $user, $password, $dbname);
