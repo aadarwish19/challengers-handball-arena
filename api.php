@@ -37,6 +37,126 @@ if ($conn->connect_error) {
 }
 $conn->set_charset('utf8mb4');
 
+// Ensure all database tables exist
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS clubs (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        club_name VARCHAR(100) NOT NULL,
+        logo_url VARCHAR(255) DEFAULT 'assets/logos/default.png',
+        generations VARCHAR(255) DEFAULT '2014',
+        location VARCHAR(150) NOT NULL DEFAULT 'Cairo',
+        gender VARCHAR(50) DEFAULT 'Boys & Girls',
+        INDEX idx_club_name (club_name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS tournaments (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        division ENUM('Boys', 'Girls') NOT NULL DEFAULT 'Boys',
+        birth_year VARCHAR(50) NOT NULL DEFAULT '2014',
+        format_type VARCHAR(100) NOT NULL DEFAULT 'League',
+        description TEXT DEFAULT NULL,
+        status VARCHAR(20) DEFAULT 'Active',
+        max_teams INT DEFAULT 16,
+        current_teams INT DEFAULT 0,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_t_name (name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS tournament_rounds (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tournament_id INT NOT NULL,
+        round_name VARCHAR(100) NOT NULL,
+        group_count INT NOT NULL DEFAULT 1,
+        max_teams_per_group INT NOT NULL DEFAULT 6,
+        qualified_count INT NOT NULL DEFAULT 2,
+        INDEX idx_tr_t (tournament_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS tournament_groups (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tournament_id INT NOT NULL,
+        group_name VARCHAR(100) NOT NULL,
+        max_teams INT NOT NULL DEFAULT 6,
+        qualified_count INT NOT NULL DEFAULT 2,
+        round_id INT DEFAULT NULL,
+        INDEX idx_tg_t (tournament_id),
+        INDEX idx_tg_r (round_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS group_teams (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        group_id INT NOT NULL,
+        team_name VARCHAR(100) NOT NULL,
+        round_id INT DEFAULT NULL,
+        slot_index INT NOT NULL DEFAULT 0,
+        INDEX idx_gt_g (group_id),
+        INDEX idx_gt_r (round_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS matches (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tournament_id INT NOT NULL,
+        round_id INT NOT NULL DEFAULT 0,
+        group_id INT NOT NULL DEFAULT 0,
+        home_team VARCHAR(100) NOT NULL,
+        away_team VARCHAR(100) NOT NULL,
+        home_score INT DEFAULT 0,
+        away_score INT DEFAULT 0,
+        match_status VARCHAR(50) DEFAULT 'Scheduled',
+        match_date DATETIME DEFAULT NULL,
+        stage VARCHAR(100) DEFAULT 'Primary Round - Group A',
+        week_number INT NOT NULL DEFAULT 1,
+        location VARCHAR(255) DEFAULT 'Home Ground',
+        INDEX idx_m_t (tournament_id),
+        INDEX idx_m_r (round_id),
+        INDEX idx_m_g (group_id),
+        INDEX idx_m_date (match_date)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS standings (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tournament_id INT NOT NULL,
+        round_id INT NOT NULL DEFAULT 0,
+        team_name VARCHAR(100) NOT NULL,
+        played INT DEFAULT 0,
+        won INT DEFAULT 0,
+        drawn INT DEFAULT 0,
+        lost INT DEFAULT 0,
+        points INT DEFAULT 0,
+        goals_for INT DEFAULT 0,
+        goals_against INT DEFAULT 0,
+        INDEX idx_s_t (tournament_id),
+        INDEX idx_s_r (round_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+@$conn->query(
+    "CREATE TABLE IF NOT EXISTS round_qualification_rules (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        tournament_id INT NOT NULL,
+        target_round_id INT NOT NULL,
+        target_group_id INT NOT NULL,
+        slot_index INT NOT NULL,
+        source_round_id INT NOT NULL,
+        source_group_id INT NOT NULL,
+        source_rank INT NOT NULL,
+        INDEX idx_rqr_t (tournament_id, target_round_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
 // Ensure generations column supports multiple values (same as clubs.php)
 @$conn->query("ALTER TABLE clubs MODIFY COLUMN generations VARCHAR(255) DEFAULT '2014'");
 
@@ -180,15 +300,18 @@ function getJsonBody(): array {
 
 function ensureStandingRow(mysqli $conn, int $tournamentId, int $roundId, string $teamName): void {
     $chk = $conn->prepare("SELECT id FROM standings WHERE tournament_id = ? AND round_id = ? AND team_name = ?");
+    if (!$chk) return;
     $chk->bind_param('iis', $tournamentId, $roundId, $teamName);
     $chk->execute();
     $exists = $chk->get_result()->num_rows > 0;
     $chk->close();
     if (!$exists) {
         $ins = $conn->prepare("INSERT INTO standings (tournament_id, round_id, team_name, played, won, drawn, lost, goals_for, goals_against, points) VALUES (?, ?, ?, 0, 0, 0, 0, 0, 0, 0)");
-        $ins->bind_param('iis', $tournamentId, $roundId, $teamName);
-        $ins->execute();
-        $ins->close();
+        if ($ins) {
+            $ins->bind_param('iis', $tournamentId, $roundId, $teamName);
+            $ins->execute();
+            $ins->close();
+        }
     }
 }
 
@@ -387,6 +510,9 @@ function importRepublic2014(mysqli $conn, bool $forceReplace = false): array {
     $tName = $tInfo['name'];
 
     $chkT = $conn->prepare("SELECT id FROM tournaments WHERE name = ?");
+    if (!$chkT) {
+        return ['success' => false, 'error' => 'Database prepare error for tournaments check: ' . $conn->error];
+    }
     $chkT->bind_param('s', $tName);
     $chkT->execute();
     $existingT = $chkT->get_result()->fetch_assoc();
@@ -411,6 +537,9 @@ function importRepublic2014(mysqli $conn, bool $forceReplace = false): array {
     $chkClub = $conn->prepare("SELECT id, generations FROM clubs WHERE club_name = ?");
     $insClub = $conn->prepare("INSERT INTO clubs (club_name, location, gender, logo_url, generations) VALUES (?, 'Cairo', 'Boys', '', '2014')");
     $updClub = $conn->prepare("UPDATE clubs SET generations = ? WHERE id = ?");
+    if (!$chkClub || !$insClub || !$updClub) {
+        return ['success' => false, 'error' => 'Database prepare error for clubs: ' . $conn->error];
+    }
     foreach ($seed['clubs'] as $clubName) {
         $chkClub->bind_param('s', $clubName);
         $chkClub->execute();
@@ -431,6 +560,9 @@ function importRepublic2014(mysqli $conn, bool $forceReplace = false): array {
 
     // 2. Insert tournament
     $insT = $conn->prepare("INSERT INTO tournaments (name, division, birth_year, format_type, max_teams, current_teams, status, description) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    if (!$insT) {
+        return ['success' => false, 'error' => 'Database prepare error for tournament insert: ' . $conn->error];
+    }
     $insT->bind_param(
         'ssssiiss',
         $tInfo['name'],
@@ -452,6 +584,9 @@ function importRepublic2014(mysqli $conn, bool $forceReplace = false): array {
     $insGrp = $conn->prepare("INSERT INTO tournament_groups (tournament_id, round_id, group_name) VALUES (?, ?, ?)");
     $insGt = $conn->prepare("INSERT INTO group_teams (group_id, round_id, team_name, slot_index) VALUES (?, ?, ?, ?)");
     $insMatch = $conn->prepare("INSERT INTO matches (tournament_id, round_id, group_id, home_team, away_team, home_score, away_score, match_date, stage, week_number, location, match_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Cairo', ?)");
+    if (!$insRnd || !$insGrp || !$insGt || !$insMatch) {
+        return ['success' => false, 'error' => 'Database prepare error for tournament structure: ' . $conn->error];
+    }
 
     foreach ($seed['rounds'] as $rnd) {
         $rName = $rnd['round_name'];
@@ -504,6 +639,9 @@ function importRepublic2014(mysqli $conn, bool $forceReplace = false): array {
 
     // 4. Insert qualification rules for automatic round progression
     $insRule = $conn->prepare("INSERT INTO round_qualification_rules (tournament_id, target_round_id, target_group_id, slot_index, source_round_id, source_group_id, source_rank) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    if (!$insRule) {
+        return ['success' => false, 'error' => 'Database prepare error for qualification rules: ' . $conn->error];
+    }
     foreach ($seed['qualification_rules'] as $targetRoundName => $ruleDef) {
         $srcRoundName = $ruleDef['source_round'];
         $tgtRoundId = $roundMap[$targetRoundName]['id'];
